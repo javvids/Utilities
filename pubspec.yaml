@@ -39,6 +39,7 @@ dependencies:
   decimal: ^3.2.6
   material_ui: ^1.11.1
   path_provider: ^2.1.6
+  file_picker: ^10.1.2
 
 dev_dependencies:
   flutter_test:

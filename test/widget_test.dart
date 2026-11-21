@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:subscription_tracker/data/app_database.dart';
 import 'package:subscription_tracker/data/local_settings_repository.dart';
+import 'package:subscription_tracker/data/subscription_repository.dart';
 import 'package:subscription_tracker/domain/subscription_draft.dart';
 import 'package:subscription_tracker/domain/billing_schedule.dart';
 import 'package:subscription_tracker/features/subscriptions/presentation/subscription_editor_dialog.dart';
@@ -436,6 +437,59 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Due soon'), findsWidgets);
     expect(find.text('No upcoming payments in this period.'), findsNothing);
+  });
+
+  testWidgets('CSV import page previews and imports pasted CSV rows', (
+    tester,
+  ) async {
+    final database = AppDatabase(NativeDatabase.memory());
+    addTearDown(database.close);
+    final repo = SubscriptionRepository(database);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          subscriptionRepositoryProvider.overrideWithValue(repo),
+          subscriptionsProvider.overrideWith((ref) => Stream.value([])),
+          categoriesProvider.overrideWith((ref) => Stream.value([])),
+          profileProvider.overrideWith(
+            (ref) => Stream<LocalProfile?>.value(null),
+          ),
+        ],
+        child: const SubscriptionTrackerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Import CSV'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('csv-input')),
+      'name,amount,currency_code,billing_unit,interval,next_payment_date,username,category\n'
+      'Imported App,11.99,USD,months,1,2027-06-01,alex@example.com,Productivity\n',
+    );
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -400));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Preview CSV'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ready to import (1)'), findsOneWidget);
+
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Imported App'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('import-confirm-button')));
+    await tester.pumpAndSettle();
+
+    final rows = await database.select(database.subscriptionRows).get();
+    expect(rows, hasLength(1));
+    expect(rows.single.name, 'Imported App');
+    expect(rows.single.username, 'alex@example.com');
+    expect(rows.single.category, 'Productivity');
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
 

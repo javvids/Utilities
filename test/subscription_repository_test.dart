@@ -93,4 +93,44 @@ void main() {
       await expectLater(settings.saveDisplayName(' '), throwsFormatException);
     },
   );
+
+  test('importDrafts inserts subscriptions and adds new categories', () async {
+    const drafts = [
+      SubscriptionDraft(
+        name: 'Cloud Pro',
+        amount: '15.00',
+        currencyCode: 'USD',
+        billingUnit: BillingUnit.months,
+        interval: 1,
+        nextPaymentDateKey: '2027-02-01',
+        amountVaries: false,
+        category: 'Cloud',
+        username: 'user@example.com',
+      ),
+      SubscriptionDraft(
+        name: 'Audio Plus',
+        amount: '9.99',
+        currencyCode: 'USD',
+        billingUnit: BillingUnit.months,
+        interval: 1,
+        nextPaymentDateKey: '2027-02-05',
+        amountVaries: false,
+        category: 'music',
+      ),
+    ];
+
+    final imported = await repository.importDrafts(drafts);
+    expect(imported, 2);
+
+    final rows = await database.select(database.subscriptionRows).get();
+    expect(rows, hasLength(2));
+    expect(rows.first.username, 'user@example.com');
+
+    final categories = await database.select(database.categories).get();
+    expect(categories.map((c) => c.name), contains('Cloud'));
+    expect(
+      categories.where((c) => c.name.toLowerCase() == 'music'),
+      hasLength(1),
+    );
+  });
 }

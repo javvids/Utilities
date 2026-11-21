@@ -8,6 +8,7 @@ import '../../../domain/subscription_draft.dart';
 import '../../../domain/upcoming_payments.dart';
 import '../../../providers.dart';
 import 'comparison_page.dart';
+import 'import_subscriptions_page.dart';
 import 'local_settings_pages.dart';
 import 'subscription_editor_dialog.dart';
 
@@ -28,7 +29,13 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          ['Subscriptions', 'Compare', 'Categories', 'Profile'][_selectedPage],
+          [
+            'Subscriptions',
+            'Compare',
+            'Categories',
+            'Profile',
+            'Import CSV',
+          ][_selectedPage],
         ),
         actions: const [
           Padding(
@@ -93,6 +100,12 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
                 selected: _selectedPage == 3,
                 onTap: () => _navigateTo(3),
               ),
+              ListTile(
+                leading: const Icon(Icons.upload_file_outlined),
+                title: const Text('Import CSV'),
+                selected: _selectedPage == 4,
+                onTap: () => _navigateTo(4),
+              ),
               const Spacer(),
               const Padding(
                 padding: EdgeInsets.all(20),
@@ -109,6 +122,9 @@ class _SubscriptionsPageState extends ConsumerState<SubscriptionsPage> {
         1 => const ComparisonPage(),
         2 => const CategoriesPage(),
         3 => const ProfilePage(),
+        4 => ImportSubscriptionsPage(
+          onImported: () => setState(() => _selectedPage = 0),
+        ),
         _ =>
           ref
               .watch(subscriptionsProvider)

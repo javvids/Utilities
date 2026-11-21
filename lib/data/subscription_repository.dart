@@ -60,6 +60,45 @@ class SubscriptionRepository {
     )..where((row) => row.id.equals(id))).go();
   }
 
+  Future<int> importDrafts(List<SubscriptionDraft> drafts) async {
+    if (drafts.isEmpty) return 0;
+    return _database.transaction(() async {
+      for (final draft in drafts) {
+        final category = _optionalText(draft.category);
+        if (category != null) {
+          await _database
+              .into(_database.categories)
+              .insert(
+                CategoriesCompanion.insert(name: category),
+                mode: InsertMode.insertOrIgnore,
+              );
+        }
+        await _database
+            .into(_database.subscriptionRows)
+            .insert(
+              SubscriptionRowsCompanion.insert(
+                name: draft.name,
+                providerName: Value(_optionalText(draft.providerName)),
+                username: Value(_optionalText(draft.username)),
+                amount: draft.amount,
+                currencyCode: draft.currencyCode,
+                category: Value(category),
+                billingUnit: draft.billingUnit.name,
+                interval: draft.interval,
+                nextPaymentDate: draft.nextPaymentDateKey,
+                trialEndDate: Value(draft.trialEndDateKey),
+                amountVaries: Value(draft.amountVaries),
+                paymentMethodDescription: Value(
+                  _optionalText(draft.paymentMethodDescription),
+                ),
+                notes: Value(_optionalText(draft.notes)),
+              ),
+            );
+      }
+      return drafts.length;
+    });
+  }
+
   String? _optionalText(String value) {
     final trimmed = value.trim();
     return trimmed.isEmpty ? null : trimmed;
