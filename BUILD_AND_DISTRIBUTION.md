@@ -37,8 +37,23 @@ architecture and test the actual package on a representative clean machine.
 ## CI packaging scripts
 
 Run on the matching host from the project root (Flutter and the platform SDKs
-must already be installed). Each command fails on errors or if its output
-already exists, allowing CI to collect `build/installers/` as artifacts:
+must already be installed). All built installers are placed in
+`build/installers/` (or a custom directory passed to the `build_all` scripts):
+
+To build all installers supported on the current host OS in one step:
+
+```sh
+bash scripts/build_all.sh                 # macOS or Linux host -> build/installers/
+bash scripts/build_all.sh --out dist      # custom output folder
+bash scripts/build_all.sh --include-ios   # macOS: also build signed IPA
+```
+
+```bat
+scripts\build_all.bat                     :: Windows host -> build\installers\
+scripts\build_all.bat dist                :: custom output folder
+```
+
+To build a single target (fails if the output already exists):
 
 ```sh
 bash scripts/package.sh macos    # macOS host: DMG
