@@ -30,7 +30,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: toolbox/package-lock.json
+          cache-dependency-path: utilities/package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
 
@@ -52,11 +52,11 @@ jobs:
             wget
 
       - name: Install frontend dependencies
-        working-directory: toolbox
+        working-directory: utilities
         run: npm ci
 
       - name: Build installers
-        working-directory: toolbox
+        working-directory: utilities
         run: npm run build:installers
 
       - uses: actions/upload-artifact@v4

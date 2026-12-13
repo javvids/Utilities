@@ -1,9 +1,9 @@
-# Subscription Toolbox
+# Utilities
 
-The application is a Tauri desktop toolbox containing Subscription Tracker.
-The source and development instructions are in [toolbox/](toolbox/README.md).
+Utilities is a Tauri desktop application containing Subscription Tracker.
+The source and development instructions are in [utilities/](utilities/README.md).
 
-From `toolbox/`, run:
+From `utilities/`, run:
 
 ```sh
 npm install
@@ -36,11 +36,16 @@ The workflow uploads artifacts; it does not create a GitHub Release. macOS
 signing/notarization and Windows signing are not configured.
 
 To build only for your current OS locally, see the
-[toolbox build instructions](toolbox/README.md).
+[utilities build instructions](utilities/README.md). From the repository root, run:
+
+```sh
+npm --prefix utilities install
+npm --prefix utilities run build:installers
+```
 
 Subscription data is stored locally. Existing Flutter users can export their
-subscriptions as CSV and import them into the toolbox. The Tauri application
+subscriptions as CSV and import them into Utilities. The Tauri application
 uses a separate database and does not automatically migrate Flutter data.
 
-The toolbox is under development; test migration and create backups before
+Utilities is under development; test migration and create backups before
 relying on it. Database encryption is not currently provided.

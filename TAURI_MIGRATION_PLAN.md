@@ -41,7 +41,7 @@ src/
   app/
     App.tsx
     router.tsx
-  toolbox/
+  utilities/
     ToolboxPage.tsx
     ToolCard.tsx
   tools/
@@ -88,7 +88,7 @@ toolbox.
 Keep subscription data in SQLite but isolate it by tool.
 
 ```text
-toolbox/
+utilities/
 subscription_rows/
 categories/
 local_profiles/
@@ -103,7 +103,7 @@ their registered tool module.
 
 ### Phase 1: Scaffold the toolbox
 
-1. Add Tauri 2 and React to a new `toolbox/` directory.
+1. Add Tauri 2 and React to a new `utilities/` directory.
 2. Configure desktop targets for macOS, Windows, and Linux.
 3. Create a toolbox home page with a Subscription Tracker application tile.
 4. Add navigation back to the toolbox and between subscription routes.
