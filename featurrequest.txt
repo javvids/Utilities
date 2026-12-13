@@ -1,0 +1,3 @@
+
+
+Can you create a plan to migrate it to tauri, also we need to change this from individual app to tool box.  wherein user has home page displaying subscription app and on clicking it opens it.  In future we can add multiple apps.  Also existing subscription app user can 
