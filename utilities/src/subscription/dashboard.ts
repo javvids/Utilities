@@ -35,7 +35,7 @@ export function renderDashboard() {
         <button class="text-button" type="button" data-route="all">View all</button>
       </div>
       ${soon.length
-        ? `<div class="subscription-list">${soon.slice(0, 5).map(subscriptionCard).join('')}</div>`
+        ? `<div class="subscription-list">${soon.slice(0, 5).map((item) => subscriptionCard(item)).join('')}</div>`
         : '<div class="empty-state">No upcoming payments found.</div>'}
     </section>
   `)

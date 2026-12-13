@@ -61,6 +61,10 @@ are not configured by this workflow.
 - CSV import and export
 - Shared local SQLite storage with per-utility table prefixes
 
+On All subscriptions, select individual subscriptions or select all on the
+current page. Selections remain across pages and searches; Delete selected
+confirms and permanently removes all selected subscriptions.
+
 Utilities uses one SQLite database for its tools. Since SQLite does not provide
 multiple schemas within one database file, each tool owns tables prefixed with
 its name (for example, `subscription_tracker_`). Existing Subscription Tracker

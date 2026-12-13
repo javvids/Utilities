@@ -300,6 +300,12 @@ button.tool-card:hover {
   background: var(--bg-elevated);
   box-shadow: var(--shadow);
 }
+.subscription-card.selectable { grid-template-columns: 18px 40px minmax(0, 1fr) auto 32px; }
+.subscription-card input[type="checkbox"], .selection-actions input { width: 18px; height: 18px; accent-color: var(--primary); }
+.selection-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
+.selection-actions label { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; }
+.selection-actions span { color: var(--muted); font-size: 13px; }
+.selection-actions button { margin-left: auto; }
 .subscription-avatar { width: 38px; height: 38px; border-radius: 9px; background: var(--primary-light); color: var(--primary); }
 .subscription-details, .subscription-value { min-width: 0; overflow-wrap: anywhere; }
 .subscription-details strong, .subscription-details small, .subscription-value strong, .subscription-value small { display: block; }
@@ -514,6 +520,7 @@ button.tool-card:hover {
   .tool-grid { grid-template-columns: minmax(0, 1fr); }
   .page-header { flex-wrap: wrap; }
   .subscription-card { grid-template-columns: 36px minmax(0, 1fr) auto 32px; gap: 8px; padding: 12px; }
+  .subscription-card.selectable { grid-template-columns: 18px 36px minmax(0, 1fr) auto 32px; }
   .subscription-avatar { width: 36px; height: 36px; }
   .subscription-value { font-size: 13px; }
   .modal form { padding: 16px; }

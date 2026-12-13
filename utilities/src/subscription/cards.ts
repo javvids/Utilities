@@ -2,10 +2,11 @@ import { escapeHtml, formatAmount } from './helpers'
 import { state, type Subscription } from './state'
 import { openEditor } from './editor'
 
-export function subscriptionCard(subscription: Subscription) {
+export function subscriptionCard(subscription: Subscription, selected?: boolean) {
   const subcategory = state.subcategories.find((item) => item.id === subscription.subcategory_id)
   return `
-    <article class="subscription-card">
+    <article class="subscription-card${selected === undefined ? '' : ' selectable'}">
+      ${selected === undefined ? '' : `<input type="checkbox" data-select-subscription="${subscription.id}" aria-label="Select ${escapeHtml(subscription.name)}" ${selected ? 'checked' : ''}>`}
       <div class="subscription-avatar">${escapeHtml(subscription.name.charAt(0).toUpperCase())}</div>
       <div class="subscription-details">
         <strong>${escapeHtml(subscription.name)}</strong>

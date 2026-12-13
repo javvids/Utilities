@@ -3,8 +3,11 @@ import { bindSubscriptionActions, subscriptionCard } from './cards'
 import { openEditor } from './editor'
 import { exportCsv } from './export'
 import { state } from './state'
+import { ask } from '@tauri-apps/plugin-dialog'
 
 export function renderAll() {
+  const selectedIds = new Set<number>()
+  const deletion = { inProgress: false }
   shell(`
     <header class="page-header">
       <div>
@@ -19,6 +22,7 @@ export function renderAll() {
     <label class="subscription-search">Search subscriptions
       <input id="subscription-search" type="search" placeholder="Search name, provider, category, or subcategory" value="${escapeHtml(state.searchQuery)}">
     </label>
+    <p class="form-error" id="delete-error" role="alert"></p>
     <div id="subscription-results"></div>
   `)
   document.querySelector('#add-subscription')?.addEventListener('click', () => openEditor())
@@ -26,12 +30,12 @@ export function renderAll() {
   document.querySelector<HTMLInputElement>('#subscription-search')?.addEventListener('input', (event) => {
     state.searchQuery = (event.currentTarget as HTMLInputElement).value
     state.page = 0
-    renderResults()
+    renderResults(selectedIds, deletion)
   })
-  renderResults()
+  renderResults(selectedIds, deletion)
 }
 
-function renderResults() {
+function renderResults(selectedIds: Set<number>, deletion: { inProgress: boolean }) {
   const { subscriptions, pageSize } = state
   const query = state.searchQuery.trim().toLocaleLowerCase()
   const matches = subscriptions.filter((subscription) =>
@@ -45,8 +49,13 @@ function renderResults() {
   const pageItems = matches.slice(state.page * pageSize, end)
   const results = document.querySelector<HTMLDivElement>('#subscription-results')!
   results.innerHTML = `
+    <div class="selection-actions">
+      <label><input id="select-page" type="checkbox" ${pageItems.length ? '' : 'disabled'}> Select all on this page</label>
+      <span id="selection-count" aria-live="polite"></span>
+      <button class="danger" type="button" id="delete-selected">Delete selected</button>
+    </div>
     ${pageItems.length
-      ? `<div class="subscription-list">${pageItems.map(subscriptionCard).join('')}</div>`
+      ? `<div class="subscription-list">${pageItems.map((item) => subscriptionCard(item, selectedIds.has(item.id))).join('')}</div>`
       : `<div class="empty-state">${subscriptions.length ? 'No subscriptions match your search.' : 'No subscriptions yet.'}</div>`}
     ${matches.length
       ? `<div class="pagination">
@@ -55,16 +64,81 @@ function renderResults() {
           <button type="button" id="next-page" ${end >= matches.length ? 'disabled' : ''}>Next</button>
         </div>`
       : ''}`
+  const selectPage = results.querySelector<HTMLInputElement>('#select-page')!
+  const deleteButton = results.querySelector<HTMLButtonElement>('#delete-selected')!
+  const search = document.querySelector<HTMLInputElement>('#subscription-search')!
+  const checkboxes = results.querySelectorAll<HTMLInputElement>('[data-select-subscription]')
+  function syncSelection() {
+    const selectedOnPage = pageItems.filter((item) => selectedIds.has(item.id)).length
+    selectPage.checked = pageItems.length > 0 && selectedOnPage === pageItems.length
+    selectPage.indeterminate = selectedOnPage > 0 && selectedOnPage < pageItems.length
+    selectPage.disabled = deletion.inProgress || pageItems.length === 0
+    deleteButton.disabled = deletion.inProgress || selectedIds.size === 0
+    results.querySelector<HTMLElement>('#selection-count')!.textContent = `${selectedIds.size} selected`
+    search.disabled = deletion.inProgress
+    checkboxes.forEach((checkbox) => {
+      checkbox.checked = selectedIds.has(Number(checkbox.dataset.selectSubscription))
+      checkbox.disabled = deletion.inProgress
+    })
+    results.querySelectorAll<HTMLButtonElement>('.pagination button').forEach((button) => {
+      if (deletion.inProgress) button.disabled = true
+    })
+  }
+  selectPage.addEventListener('change', () => {
+    pageItems.forEach((item) => selectPage.checked ? selectedIds.add(item.id) : selectedIds.delete(item.id))
+    syncSelection()
+  })
+  checkboxes.forEach((checkbox) => checkbox.addEventListener('change', () => {
+    const id = Number(checkbox.dataset.selectSubscription)
+    if (checkbox.checked) selectedIds.add(id)
+    else selectedIds.delete(id)
+    syncSelection()
+  }))
+  deleteButton.addEventListener('click', async () => {
+    if (deletion.inProgress || selectedIds.size === 0) return
+    const ids = [...selectedIds]
+    const error = document.querySelector<HTMLElement>('#delete-error')!
+    error.textContent = ''
+    deletion.inProgress = true
+    syncSelection()
+    try {
+      const confirmed = await ask(`Permanently delete ${ids.length} selected subscription${ids.length === 1 ? '' : 's'}?`, {
+        title: 'Delete subscriptions',
+        kind: 'warning',
+      })
+      if (!confirmed) return
+      await state.db.execute(
+        'DELETE FROM subscription_tracker_subscriptions WHERE id IN (SELECT value FROM json_each($1))',
+        [JSON.stringify(ids)],
+      )
+      const deleted = new Set(ids)
+      state.subscriptions = state.subscriptions.filter((item) => !deleted.has(item.id))
+      selectedIds.clear()
+    } catch (reason) {
+      if (error.isConnected) error.textContent = `Could not delete subscriptions: ${String(reason)}`
+      else console.error('Could not delete subscriptions:', reason)
+    } finally {
+      deletion.inProgress = false
+      if (results.isConnected) {
+        renderResults(selectedIds, deletion)
+        const focus = selectedIds.size
+          ? results.querySelector<HTMLButtonElement>('#delete-selected')
+          : results.querySelector<HTMLInputElement>('#select-page:not(:disabled)') ?? search
+        focus?.focus()
+      }
+    }
+  })
+  syncSelection()
   results.querySelector('#previous-page')?.addEventListener('click', () => {
     state.page -= 1
-    renderResults()
+    renderResults(selectedIds, deletion)
     const button = results.querySelector<HTMLButtonElement>('#previous-page:not(:disabled)')
       ?? results.querySelector<HTMLButtonElement>('#next-page:not(:disabled)')
     button?.focus()
   })
   results.querySelector('#next-page')?.addEventListener('click', () => {
     state.page += 1
-    renderResults()
+    renderResults(selectedIds, deletion)
     const button = results.querySelector<HTMLButtonElement>('#next-page:not(:disabled)')
       ?? results.querySelector<HTMLButtonElement>('#previous-page:not(:disabled)')
     button?.focus()
