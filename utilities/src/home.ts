@@ -16,7 +16,7 @@ export function renderHome(subscription: SubscriptionSummary) {
             <h1>Good ${greeting}</h1>
             <p>Choose a utility to get started.</p>
           </div>
-          <button class="icon-button" type="button" title="Profile" data-route="profile">○</button>
+          <button class="icon-button" type="button" title="Profile" aria-label="Profile" data-route="profile">○</button>
         </header>
         <section class="tool-grid" aria-label="Available utilities">
           <button class="tool-card" type="button" data-route="subscriptions">

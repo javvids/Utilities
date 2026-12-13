@@ -1,7 +1,9 @@
 import './style.css'
 import { isTauri } from '@tauri-apps/api/core'
 import Database from '@tauri-apps/plugin-sql'
+import { loadGlobalProfile } from './global-profile'
 import { renderHome } from './home'
+import { renderProfile } from './profile'
 import { subscriptionUtility } from './subscription'
 
 async function initialize() {
@@ -15,8 +17,10 @@ async function initialize() {
     return
   }
 
+  let db: Database
   try {
-    const db = await Database.load('sqlite:subscription_toolbox.db')
+    db = await Database.load('sqlite:subscription_toolbox.db')
+    await loadGlobalProfile(db)
     await subscriptionUtility.initialize(db, () => renderHome(subscriptionUtility))
   } catch (error) {
     app.innerHTML = `
@@ -30,6 +34,14 @@ async function initialize() {
 
   function renderRoute() {
     const route = window.location.hash.replace('#/', '')
+    if (route === 'profile') {
+      renderProfile(subscriptionUtility.defaultCurrency, async () => {
+        await loadGlobalProfile(db)
+        await subscriptionUtility.reloadData()
+        renderRoute()
+      })
+      return
+    }
     if (!subscriptionUtility.renderRoute(route)) {
       renderHome(subscriptionUtility)
     }

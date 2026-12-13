@@ -2,9 +2,10 @@ import { currencyOptions, dateKey, escapeHtml, optional } from './helpers'
 import { loadData, state, type Subscription } from './state'
 
 export async function openEditor(existing?: Subscription) {
-  const { app, db, categories, profile } = state
+  const { app, db, categories, subcategories, defaultCurrency } = state
   const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  const categoryOptions = ['', ...categories]
+  const categoryOptions = ['', ...categories.map((category) => category.name)]
+  if (existing?.category && !categoryOptions.includes(existing.category)) categoryOptions.push(existing.category)
   const modal = document.createElement('div')
   modal.className = 'modal-backdrop'
   modal.innerHTML = `
@@ -23,7 +24,7 @@ export async function openEditor(existing?: Subscription) {
           <label>Amount<input name="amount" inputmode="decimal" required value="${escapeHtml(existing?.amount ?? '')}"></label>
           <label>Currency
             <select name="currency_code">
-              ${currencyOptions(existing?.currency_code ?? profile?.default_currency_code ?? 'USD')}
+              ${currencyOptions(existing?.currency_code ?? defaultCurrency ?? 'USD')}
             </select>
           </label>
         </div>
@@ -35,14 +36,17 @@ export async function openEditor(existing?: Subscription) {
               ).join('')}
             </select>
           </label>
-          <label>Status
-            <select name="status">
-              ${['active', 'paused', 'cancelled'].map((status) =>
-                `<option value="${status}" ${existing?.status === status ? 'selected' : ''}>${status}</option>`,
-              ).join('')}
-            </select>
+          <label>Subcategory
+            <select name="subcategory_id"></select>
           </label>
         </div>
+        <label>Status
+          <select name="status">
+            ${['active', 'paused', 'cancelled'].map((status) =>
+              `<option value="${status}" ${existing?.status === status ? 'selected' : ''}>${status}</option>`,
+            ).join('')}
+          </select>
+        </label>
         <div class="form-grid">
           <label>Billing unit
             <select name="billing_unit">
@@ -65,6 +69,19 @@ export async function openEditor(existing?: Subscription) {
       </form>
     </section>`
   app.append(modal)
+
+  const categorySelect = modal.querySelector<HTMLSelectElement>('[name="category"]')!
+  const subcategorySelect = modal.querySelector<HTMLSelectElement>('[name="subcategory_id"]')!
+  const updateSubcategories = (selectedId?: number | null) => {
+    const category = categories.find((item) => item.name === categorySelect.value)
+    const options = subcategories.filter((item) => item.category_id === category?.id)
+    subcategorySelect.innerHTML = `<option value="">No subcategory</option>${options.map((item) =>
+      `<option value="${item.id}" ${item.id === selectedId ? 'selected' : ''}>${escapeHtml(item.name)}</option>`,
+    ).join('')}`
+    subcategorySelect.disabled = !category
+  }
+  updateSubcategories(existing?.subcategory_id)
+  categorySelect.addEventListener('change', () => updateSubcategories())
 
   const closeEditor = () => {
     modal.remove()
@@ -104,13 +121,24 @@ export async function openEditor(existing?: Subscription) {
       alert('Enter a valid name and non-negative amount.')
       return
     }
+    const category = optional(String(data.get('category') ?? ''))
+    const subcategoryValue = String(data.get('subcategory_id') ?? '')
+    const selectedSubcategory = subcategoryValue
+      ? subcategories.find((item) => item.id === Number(subcategoryValue))
+      : undefined
+    if (subcategoryValue && (!selectedSubcategory ||
+      !categories.some((item) => item.id === selectedSubcategory.category_id && item.name === category))) {
+      alert('Select a subcategory belonging to the selected category.')
+      return
+    }
     const values = [
       name,
       optional(String(data.get('provider_name') ?? '')),
       optional(String(data.get('username') ?? '')),
       amount,
       String(data.get('currency_code') ?? 'USD'),
-      optional(String(data.get('category') ?? '')),
+      category,
+      selectedSubcategory?.id ?? null,
       String(data.get('billing_unit') ?? 'months'),
       Math.max(1, Number(data.get('interval') ?? 1)),
       String(data.get('next_payment_date') ?? dateKey(new Date())),
@@ -122,18 +150,18 @@ export async function openEditor(existing?: Subscription) {
       await db.execute(
         `UPDATE subscription_tracker_subscriptions SET
           name=$1, provider_name=$2, username=$3, amount=$4, currency_code=$5,
-          category=$6, billing_unit=$7, interval=$8, next_payment_date=$9,
-          payment_method_description=$10, notes=$11, status=$12
-         WHERE id=$13`,
+          category=$6, subcategory_id=$7, billing_unit=$8, interval=$9, next_payment_date=$10,
+          payment_method_description=$11, notes=$12, status=$13
+         WHERE id=$14`,
         [...values, existing.id],
       )
     } else {
       await db.execute(
         `INSERT INTO subscription_tracker_subscriptions (
-          name, provider_name, username, amount, currency_code, category,
+          name, provider_name, username, amount, currency_code, category, subcategory_id,
           billing_unit, interval, next_payment_date, payment_method_description,
           notes, status
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
         values,
       )
     }

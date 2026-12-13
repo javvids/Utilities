@@ -5,11 +5,10 @@ import { renderAll } from './all'
 import { renderCompare } from './compare'
 import { renderReports } from './reports'
 import { renderCategories } from './categories'
-import { renderProfile } from './profile'
 import { renderImport } from './import'
 import { loadData, state, type Route } from './state'
 
-const routes = ['subscriptions', 'all', 'compare', 'reports', 'categories', 'profile', 'import'] as const
+const routes = ['subscriptions', 'all', 'compare', 'reports', 'categories', 'import'] as const
 
 function render() {
   switch (state.route) {
@@ -18,7 +17,6 @@ function render() {
     case 'compare': renderCompare(); break
     case 'reports': renderReports(); break
     case 'categories': renderCategories(); break
-    case 'profile': renderProfile(); break
     case 'import': renderImport(); break
   }
 }
@@ -28,6 +26,10 @@ export const subscriptionUtility = {
   get count() {
     return state.subscriptions.length
   },
+  get defaultCurrency() {
+    return state.defaultCurrency
+  },
+  reloadData: loadData,
   async initialize(db: Database, renderHome: () => void) {
     state.db = db
     state.navigate = (next: Route) => {

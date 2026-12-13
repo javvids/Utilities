@@ -1,4 +1,5 @@
 import { state, type Route, type Subscription } from './state'
+import { globalUsername } from '../global-profile'
 import subscriptionIcon from './icon.svg'
 
 export function escapeHtml(value: unknown) {
@@ -27,7 +28,7 @@ export function shell(content: string, title = 'Utilities') {
           <img class="brand-mark" src="${subscriptionIcon}" alt="">
           <span>
             <strong>Subscription Tracker</strong>
-            <small>${escapeHtml(state.profile?.display_name ?? 'Local profile')}</small>
+            <small>${escapeHtml(globalUsername ?? 'Local profile')}</small>
           </span>
         </div>
         <nav aria-label="Subscription tools">
@@ -115,7 +116,7 @@ export function currencyOptions(selected: string) {
   const currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD', 'CHF', 'CNY', 'INR', 'AED', 'SAR', 'SGD', 'NZD']
   if (!currencies.includes(selected.toUpperCase())) currencies.unshift(selected.toUpperCase())
   return currencies.map((currency) =>
-    `<option value="${currency}" ${currency === selected.toUpperCase() ? 'selected' : ''}>${currency}</option>`,
+    `<option value="${escapeHtml(currency)}" ${currency === selected.toUpperCase() ? 'selected' : ''}>${escapeHtml(currency)}</option>`,
   ).join('')
 }
 

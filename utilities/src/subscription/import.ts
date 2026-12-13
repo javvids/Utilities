@@ -1,10 +1,14 @@
 import { open } from '@tauri-apps/plugin-dialog'
+import { invoke } from '@tauri-apps/api/core'
 import { readTextFile } from '@tauri-apps/plugin-fs'
 import { billingUnitPlural, escapeHtml, shell } from './helpers'
 import { loadData, state } from './state'
 
 let importPreview: Record<string, string>[] = []
 let importErrors: string[] = []
+let importInProgress = false
+let importText = ''
+let previewText = ''
 
 export function renderImport() {
   const focusedId = document.activeElement instanceof HTMLElement && document.activeElement.closest('.import-grid')
@@ -22,10 +26,10 @@ export function renderImport() {
         <h2>Choose a CSV file</h2>
         <p>Import subscriptions exported from the Flutter app or another compatible CSV file.</p>
         <div class="import-actions">
-          <button class="primary" type="button" id="pick-csv">Choose file</button>
-          <button class="secondary" type="button" id="preview-paste">Preview pasted CSV</button>
+          <button class="primary" type="button" id="pick-csv" ${importInProgress ? 'disabled' : ''}>Choose file</button>
+          <button class="secondary" type="button" id="preview-paste" ${importInProgress ? 'disabled' : ''}>Preview pasted CSV</button>
         </div>
-        <textarea id="csv-input" rows="12" aria-label="CSV content" placeholder="Paste CSV content here"></textarea>
+        <textarea id="csv-input" rows="12" aria-label="CSV content" placeholder="Paste CSV content here" ${importInProgress ? 'disabled' : ''}>${escapeHtml(importText)}</textarea>
       </article>
       <article class="import-panel">
         <h2>Preview</h2>
@@ -34,7 +38,8 @@ export function renderImport() {
              <div class="preview-list">${importPreview.slice(0, 20).map((row) =>
                `<div><strong>${escapeHtml(row.name)}</strong><span>${escapeHtml(row.currency_code)} ${escapeHtml(row.amount)}</span></div>`,
              ).join('')}</div>
-             <button class="primary" type="button" id="confirm-import">Import ${importPreview.length} subscriptions</button>`
+             <p id="import-stale" ${importText === previewText ? 'hidden' : ''}>Preview the CSV again after editing.</p>
+             <button class="primary" type="button" id="confirm-import" ${importInProgress || importText !== previewText ? 'disabled' : ''}>Import ${importPreview.length} subscriptions</button>`
           : '<p>No CSV preview yet.</p>'}
         ${importErrors.length
           ? `<div class="import-errors">${importErrors.map((error) => `<p>${escapeHtml(error)}</p>`).join('')}</div>`
@@ -45,6 +50,14 @@ export function renderImport() {
   document.querySelector('#pick-csv')?.addEventListener('click', pickCsv)
   document.querySelector('#preview-paste')?.addEventListener('click', previewPastedCsv)
   document.querySelector('#confirm-import')?.addEventListener('click', confirmImport)
+  document.querySelector<HTMLTextAreaElement>('#csv-input')?.addEventListener('input', (event) => {
+    importText = (event.currentTarget as HTMLTextAreaElement).value
+    const stale = importText !== previewText
+    const button = document.querySelector<HTMLButtonElement>('#confirm-import')
+    if (button) button.disabled = importInProgress || stale
+    const notice = document.querySelector<HTMLElement>('#import-stale')
+    if (notice) notice.hidden = !stale
+  })
   if (focusedId) document.getElementById(focusedId)?.focus()
 }
 
@@ -57,29 +70,31 @@ async function pickCsv() {
     })
     if (!path) return
     const text = await readTextFile(path as string)
-    const textarea = document.querySelector<HTMLTextAreaElement>('#csv-input')
-    if (textarea) textarea.value = text
+    importText = text
     previewCsv(text)
   } catch (error) {
+    importPreview = []
     importErrors = [`Could not read CSV: ${String(error)}`]
     renderImport()
   }
 }
 
 function previewPastedCsv() {
-  const text = document.querySelector<HTMLTextAreaElement>('#csv-input')?.value ?? ''
-  previewCsv(text)
+  importText = document.querySelector<HTMLTextAreaElement>('#csv-input')!.value
+  previewCsv(importText)
 }
 
 function previewCsv(text: string) {
   const result = parseCsv(text)
   importPreview = result.rows
   importErrors = result.errors
+  previewText = text
   renderImport()
 }
 
 function parseCsv(text: string) {
   const rows = parseCsvRows(text.replace(/^\uFEFF/, ''))
+  if (!rows) return { rows: [] as Record<string, string>[], errors: ['CSV contains an unclosed quoted field.'] }
   if (!rows.length) return { rows: [] as Record<string, string>[] , errors: ['CSV content is empty.'] }
   const aliases: Record<string, string> = {
     name: 'name',
@@ -91,6 +106,8 @@ function parseCsv(text: string) {
     currency: 'currency_code',
     currency_code: 'currency_code',
     category: 'category',
+    subcategory: 'subcategory',
+    sub_category: 'subcategory',
     billing_unit: 'billing_unit',
     unit: 'billing_unit',
     interval: 'interval',
@@ -122,7 +139,7 @@ function parseCsv(text: string) {
     try {
       if (!record.name || record.name.length > 120) throw new Error('Subscription name must be 1 to 120 characters.')
       const amount = Number(record.amount)
-      if (!Number.isFinite(amount) || amount < 0) throw new Error('Amount must be a non-negative number.')
+      if (!record.amount || !Number.isFinite(amount) || amount < 0) throw new Error('Amount must be a non-negative number.')
       const currency = (record.currency_code || '').toUpperCase()
       if (!/^[A-Z]{3}$/.test(currency)) throw new Error('Currency must be a 3-letter code.')
       if (!['days', 'weeks', 'months', 'years', 'day', 'week', 'month', 'year'].includes(record.billing_unit.toLowerCase())) {
@@ -172,57 +189,55 @@ function parseCsvRows(text: string) {
       field += character
     }
   }
+  if (quoted) return null
   row.push(field)
   if (row.some((cell) => cell.trim())) rows.push(row)
   return rows
 }
 
 async function confirmImport() {
-  const { db } = state
-  if (!importPreview.length) return
+  if (!importPreview.length || importInProgress || importText !== previewText) return
+  const rows = importPreview.map((row) => ({
+    name: row.name,
+    provider_name: row.provider_name || null,
+    username: row.username || null,
+    amount: row.amount,
+    currency_code: row.currency_code,
+    category: row.category || null,
+    subcategory: row.subcategory || null,
+    billing_unit: row.billing_unit,
+    interval: Number(row.interval),
+    next_payment_date: row.next_payment_date,
+    trial_end_date: row.trial_end_date || null,
+    amount_varies: /^(true|1|yes)$/i.test(row.amount_varies || '') ? 1 : 0,
+    payment_method_description: row.payment_method_description || null,
+    notes: row.notes || null,
+    status: row.status || 'active',
+  }))
+  importInProgress = true
+  renderImport()
   try {
-    await db.execute('BEGIN')
-    for (const row of importPreview) {
-      if (row.category?.trim()) {
-        await db.execute(
-          'INSERT OR IGNORE INTO subscription_tracker_categories (name) VALUES ($1)',
-          [row.category.trim()],
-        )
-      }
-      await db.execute(
-        `INSERT INTO subscription_tracker_subscriptions (
-          name, provider_name, username, amount, currency_code, category,
-          billing_unit, interval, next_payment_date, trial_end_date,
-          amount_varies, payment_method_description, notes, status
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14)`,
-        [
-          row.name,
-          row.provider_name || null,
-          row.username || null,
-          row.amount,
-          row.currency_code,
-          row.category || null,
-          row.billing_unit,
-          Number(row.interval),
-          row.next_payment_date,
-          row.trial_end_date || null,
-          /^(true|1|yes)$/i.test(row.amount_varies || '') ? 1 : 0,
-          row.payment_method_description || null,
-          row.notes || null,
-          row.status || 'active',
-        ],
-      )
-    }
-    await db.execute('COMMIT')
-    const imported = importPreview.length
-    importPreview = []
-    importErrors = []
+    await invoke('import_subscriptions', { rows })
+  } catch (error) {
+    importInProgress = false
+    importErrors = [`Import failed: ${String(error)}`]
+    if (window.location.hash === '#/import') renderImport()
+    else alert(importErrors[0])
+    return
+  }
+  const imported = rows.length
+  importPreview = []
+  importErrors = []
+  importText = ''
+  previewText = ''
+  importInProgress = false
+  try {
     await loadData()
     alert(`Imported ${imported} subscriptions.`)
-    state.navigate('all')
+    if (window.location.hash === '#/import') state.navigate('all')
   } catch (error) {
-    await db.execute('ROLLBACK').catch(() => undefined)
-    importErrors = [`Import failed: ${String(error)}`]
-    renderImport()
+    importErrors = [`Imported ${imported} subscriptions, but could not refresh the data: ${String(error)}`]
+    if (window.location.hash === '#/import') renderImport()
+    else alert(importErrors[0])
   }
 }

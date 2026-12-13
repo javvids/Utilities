@@ -11,14 +11,16 @@ export async function exportCsv() {
     return
   }
   const headers = [
-    'name', 'provider_name', 'username', 'amount', 'currency_code', 'category',
+    'name', 'provider_name', 'username', 'amount', 'currency_code', 'category', 'subcategory',
     'billing_unit', 'interval', 'next_payment_date', 'trial_end_date',
     'amount_varies', 'payment_method_description', 'notes', 'status',
   ]
   const csv = [
     headers.join(','),
     ...subscriptions.map((subscription) =>
-      headers.map((header) => csvCell(subscription[header as keyof Subscription])).join(','),
+      headers.map((header) => csvCell(header === 'subcategory'
+        ? state.subcategories.find((item) => item.id === subscription.subcategory_id)?.name ?? ''
+        : subscription[header as keyof Subscription])).join(','),
     ),
   ].join('\n')
   try {

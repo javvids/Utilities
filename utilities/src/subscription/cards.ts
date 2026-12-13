@@ -3,12 +3,13 @@ import { state, type Subscription } from './state'
 import { openEditor } from './editor'
 
 export function subscriptionCard(subscription: Subscription) {
+  const subcategory = state.subcategories.find((item) => item.id === subscription.subcategory_id)
   return `
     <article class="subscription-card">
       <div class="subscription-avatar">${escapeHtml(subscription.name.charAt(0).toUpperCase())}</div>
       <div class="subscription-details">
         <strong>${escapeHtml(subscription.name)}</strong>
-        <small>${escapeHtml(subscription.category ?? 'Uncategorized')} · ${escapeHtml(subscription.next_payment_date)}</small>
+        <small>${escapeHtml(subscription.category ?? 'Uncategorized')}${subcategory ? ` / ${escapeHtml(subcategory.name)}` : ''} · ${escapeHtml(subscription.next_payment_date)}</small>
       </div>
       <div class="subscription-value">
         <strong>${escapeHtml(formatAmount(subscription))}</strong>

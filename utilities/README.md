@@ -53,11 +53,11 @@ are not configured by this workflow.
 
 - Utilities home page with utility tiles
 - Subscription dashboard
-- Paginated subscription list
+- Searchable, paginated subscription list
 - Subscription add, edit, delete, and status changes
-- Categories
-- Profile and default currency
-- Currency/category reports
+- Categories and optional subcategories
+- Global username and per-utility settings, including the default currency
+- Currency/category/subcategory reports
 - CSV import and export
 - Shared local SQLite storage with per-utility table prefixes
 
@@ -69,6 +69,22 @@ location is unchanged. Back up the database while the app is closed before
 upgrading; older app versions cannot read the renamed tables. Future tools
 should use the shared database connection and uniquely prefixed tables, with
 new migration versions registered in the shared migration list.
+
+The dashboard Profile button opens global settings. Save the username and
+Subscription Tracker's default currency together; the currency applies to new
+subscriptions without changing existing subscriptions.
+
+CSV import automatically creates missing categories and reuses existing
+categories regardless of capitalization. The optional `subcategory` column
+creates or reuses subcategories under the row's category. If a subcategory
+has no category, it is placed under `Uncategorized`. CSV export includes
+subcategories; files without that column remain supported. Imported rows,
+categories, and subcategories are saved together; a database error rolls back
+the entire import.
+
+On the Categories page, add subcategories within a parent category. In the
+subscription editor, select a category before choosing an optional subcategory.
+Reports can filter by subcategory or group the chart by subcategory.
 
 To migrate existing Flutter data, export subscriptions to CSV using an existing
 Flutter installation, then import the file into Utilities. Profile settings

@@ -372,7 +372,7 @@ button.tool-card:hover {
 #close-editor { color: var(--danger-text); background: var(--danger-bg); }
 #close-editor:hover { background: var(--bg-hover); }
 .modal form { padding: 20px; }
-.modal label, .profile-card label, .filter-row label {
+.modal label, .profile-card label, .filter-row label, .subscription-search {
   display: grid;
   gap: 6px;
   color: var(--text-secondary);
@@ -380,7 +380,7 @@ button.tool-card:hover {
   font-weight: 500;
   min-width: 0;
 }
-.modal input, .modal select, .modal textarea, .profile-card input, .profile-card select, .filter-row select, .import-panel textarea {
+.modal input, .modal select, .modal textarea, .profile-card input, .profile-card select, .filter-row select, .import-panel textarea, .subscription-search input {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--border-input);
@@ -391,10 +391,10 @@ button.tool-card:hover {
   color: var(--text-primary);
   transition: border-color 0.14s ease, background-color 0.14s ease;
 }
-.modal input, .modal select, .profile-card input, .profile-card select, .filter-row select {
+.modal input, .modal select, .profile-card input, .profile-card select, .filter-row select, .subscription-search input {
   height: 36px;
 }
-.modal input:focus, .modal select:focus, .modal textarea:focus, .profile-card input:focus, .profile-card select:focus, .filter-row select:focus, .import-panel textarea:focus {
+.modal input:focus, .modal select:focus, .modal textarea:focus, .profile-card input:focus, .profile-card select:focus, .filter-row select:focus, .import-panel textarea:focus, .subscription-search input:focus {
   border-color: var(--primary);
   background: var(--bg-control);
 }
@@ -435,7 +435,7 @@ button.tool-card:hover {
 .category-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
 .category-card {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 12px;
   border: 1px solid var(--border);
   background: var(--bg-elevated);
@@ -446,6 +446,8 @@ button.tool-card:hover {
 .category-card strong, .category-card small { display: block; }
 .category-card strong { font-size: 14px; font-weight: 600; }
 .category-card small { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.category-content { min-width: 0; overflow-wrap: anywhere; }
+.subcategory-list { margin: 8px 0; padding-left: 18px; color: var(--text-secondary); font-size: 12px; }
 .category-icon { width: 36px; height: 36px; border-radius: 8px; background: var(--primary-light); color: var(--primary); }
 .profile-card {
   max-width: 520px;
@@ -458,6 +460,11 @@ button.tool-card:hover {
   box-shadow: var(--shadow);
 }
 .profile-card .primary { justify-self: start; }
+.profile-card h2 { margin: 4px 0 0; font-size: 16px; font-weight: 600; }
+.category-form { margin-bottom: 16px; }
+.form-error { color: var(--danger-text); font-size: 13px; margin: 0; }
+.form-error:empty { display: none; }
+.subscription-search { max-width: 520px; margin-bottom: 16px; }
 .import-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .import-panel {
   min-width: 0;
