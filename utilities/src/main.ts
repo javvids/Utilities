@@ -5,6 +5,7 @@ import { loadGlobalProfile } from './global-profile'
 import { renderHome } from './home'
 import { renderProfile } from './profile'
 import { subscriptionUtility } from './subscription'
+import { renderDiskManager } from './disk/disk'
 
 async function initialize() {
   const app = document.querySelector<HTMLDivElement>('#app')!
@@ -21,7 +22,9 @@ async function initialize() {
   try {
     db = await Database.load('sqlite:subscription_toolbox.db')
     await loadGlobalProfile(db)
-    await subscriptionUtility.initialize(db, () => renderHome(subscriptionUtility))
+    await subscriptionUtility.initialize(db, () => {
+      if (window.location.hash !== '#/disk-manager') renderHome(subscriptionUtility)
+    })
   } catch (error) {
     app.innerHTML = `
       <main class="error-page">
@@ -40,6 +43,11 @@ async function initialize() {
         await subscriptionUtility.reloadData()
         renderRoute()
       })
+      return
+    }
+    if (route === 'disk-manager') {
+      subscriptionUtility.renderRoute(route)
+      renderDiskManager()
       return
     }
     if (!subscriptionUtility.renderRoute(route)) {

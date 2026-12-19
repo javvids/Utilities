@@ -5,6 +5,8 @@ description: Implement and validate new features or enhancements in the Utilitie
 
 # Utilities feature development
 
+Before implementation, discover and read applicable files under this repository's `.github/copilot-instructions.md`, `.github/instructions/`, `.github/skills/`, `.github/agents/` and `.github/prompts/`. Apply matching project skills and prompts, and use repository/project guidance before generic guidance.
+
 1. Inspect the affected feature, callers, existing patterns, and `utilities/README.md`. Clarify consequential behavior or scope choices before implementation.
 2. Trace the change through the UI, shared state, native commands, storage, and import/export as applicable. Consult the [project architecture skill](../project-architecture/SKILL.md) for database and migration invariants.
 3. Make the smallest complete change. Reuse existing helpers and components, preserve existing data and behavior, validate input, and surface errors without reporting failed writes as successful.

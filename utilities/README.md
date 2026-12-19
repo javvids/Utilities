@@ -2,7 +2,8 @@
 
 This directory contains the Tauri 2 Utilities app and Subscription Tracker.
 The launcher is in `src/main.ts` and `src/home.ts`; Subscription Tracker's
-entry point, pages, and icon are in `src/subscription/`.
+entry point, pages, and icon are in `src/subscription/`, and Disk Manager is in
+`src/disk/`.
 
 ## Development
 
@@ -52,6 +53,7 @@ are not configured by this workflow.
 ## Features
 
 - Utilities home page with utility tiles
+- Disk Manager folder tree with size estimates and guarded deletion
 - Subscription dashboard
 - Searchable, paginated subscription list
 - Subscription add, edit, delete, and status changes
@@ -60,6 +62,35 @@ are not configured by this workflow.
 - Currency/category/subcategory reports
 - CSV import and export
 - Shared local SQLite storage with per-utility table prefixes
+
+Disk Manager starts with collapsed filesystem roots and loads subfolders on
+request. On macOS, shortcuts for mounted volumes and iCloud Drive are shown
+when their local folders exist; unmounted network servers are not discovered.
+Shortcut sizes are calculated when expanded. Right-click a folder, or use its
+actions button, to open it in Finder (or the system file manager on other
+platforms), or to reload its contents and request a full size scan. Select
+**Show hidden folders and files** to reveal dot-prefixed items
+and items marked hidden by macOS or Windows. Hidden files cannot be deleted
+individually, but are removed when an eligible parent folder is deleted;
+ordinary files are not listed. Sizes use decimal units and sum logical lengths
+of regular files, including hidden files, without following links. This is not
+allocated disk space, particularly for sparse or cloud-only files. A size
+prefixed with `≥` is partial because an automatic scan reached its two-second
+budget, entries could not be read, or a mounted filesystem was excluded; hover
+over it for the reason. Reload requests a full scan, which reports its running
+size and can take time on large trees. Individual filesystem operations can
+exceed the automatic budget. If the selected folder itself cannot be read, its
+size is unavailable.
+
+Deleting a folder and its contents is permanent and requires confirmation.
+Deletion is limited to eligible folders inside the current user's home directory.
+Roots, the home directory, standard home folders, hidden folders (including
+those marked hidden by the operating system), and
+application/system folders are protected. Folders containing links, junctions,
+detected device boundaries, hidden directories, or more than 100,000 entries
+cannot be deleted. Inspection and deletion are not atomic; avoid changing the
+folder during deletion. Changes or errors may cause partial removal. No elevated
+privileges are requested.
 
 On All subscriptions, select individual subscriptions or select all on the
 current page. Selections remain across pages and searches; Delete selected

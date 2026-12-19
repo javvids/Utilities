@@ -5,6 +5,8 @@ description: Apply the Utilities app's CSS, form layout, and keyboard accessibil
 
 # Utilities CSS design guidelines
 
+Before implementation, discover applicable repository-local instructions, skills, agents and prompts under `.github/`; apply UI guidance that matches the task and existing project conventions.
+
 - Reuse existing CSS variables and components; support light and dark themes.
 - Give side-by-side fields equal-width labels and controls and consistent single-line control heights. Stack fields on narrow screens.
 - Use semantic, labeled form controls in visual and DOM order. Preserve native Tab and Shift+Tab navigation and visible focus indicators; do not use positive `tabindex`.

@@ -268,6 +268,26 @@ button.tool-card:hover {
 }
 .icon-button:hover, .secondary:hover, .pagination button:hover:not(:disabled) { background: var(--bg-hover); }
 
+.disk-description { color: var(--muted); font-size: 13px; }
+.disk-hidden-control { display: inline-flex; align-items: center; gap: 8px; color: var(--text-secondary); font-size: 13px; }
+.disk-hidden-control input { width: 18px; height: 18px; accent-color: var(--primary); }
+.disk-panel { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); overflow-x: auto; }
+.disk-tree, .disk-children { list-style: none; padding: 0; margin: 0; }
+.disk-children { margin-left: 22px; border-left: 1px solid var(--border); padding-left: 8px; }
+.disk-row { display: flex; align-items: center; gap: 8px; min-width: 320px; min-height: 42px; }
+.disk-expand { border: 0; background: transparent; color: var(--primary); font-size: 20px; width: 28px; flex: 0 0 28px; }
+.disk-name { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+button.disk-name { padding: 4px 0; border: 0; background: transparent; text-align: left; }
+.disk-size { color: var(--muted); font-size: 12px; text-align: right; min-width: 86px; }
+.disk-delete { min-height: 30px; }
+.disk-protection { color: var(--muted); font-size: 12px; margin: 0 0 6px 36px; }
+.disk-node .disk-operation-error { margin: 0 0 6px 36px; }
+.disk-actions { flex: 0 0 32px; }
+.disk-context-menu { position: fixed; z-index: 20; padding: 5px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; box-shadow: var(--shadow); }
+.disk-context-menu button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 5px; background: transparent; text-align: left; white-space: nowrap; }
+.disk-context-menu button:hover { background: var(--bg-hover); }
+.disk-empty { color: var(--muted); font-size: 12px; padding: 8px; }
+
 .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 240px)); gap: 14px; margin-bottom: 32px; }
 .summary-card {
   border: 1px solid var(--border);

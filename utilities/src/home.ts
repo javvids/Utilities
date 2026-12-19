@@ -27,6 +27,14 @@ export function renderHome(subscription: SubscriptionSummary) {
             </span>
             <span class="tool-arrow">›</span>
           </button>
+          <button class="tool-card" type="button" data-route="disk-manager">
+            <span class="tool-icon" aria-hidden="true">▤</span>
+            <span class="tool-copy">
+              <strong>Disk Manager</strong>
+              <small>Browse folders and their sizes</small>
+            </span>
+            <span class="tool-arrow">›</span>
+          </button>
           <article class="tool-card coming-soon" aria-label="More utilities coming soon">
             <span class="tool-icon muted">+</span>
             <span class="tool-copy">

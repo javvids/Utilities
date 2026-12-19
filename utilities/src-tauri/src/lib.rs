@@ -2,6 +2,8 @@ use sqlx::{Connection, SqliteConnection, sqlite::SqliteConnectOptions};
 use std::collections::HashMap;
 use tauri::Manager;
 
+mod disk;
+
 const PROFILE_MIGRATION: &str = r#"
   CREATE TABLE utilities_profile (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -198,7 +200,15 @@ async fn save_profile_settings(
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
-    .invoke_handler(tauri::generate_handler![save_profile_settings, import_subscriptions])
+    .invoke_handler(tauri::generate_handler![
+      save_profile_settings,
+      import_subscriptions,
+      disk::disk_roots,
+      disk::disk_children,
+      disk::disk_size,
+      disk::disk_open_folder,
+      disk::disk_delete_folder
+    ])
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_fs::init())
     .plugin(

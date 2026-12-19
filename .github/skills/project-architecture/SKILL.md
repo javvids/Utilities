@@ -5,6 +5,8 @@ description: Understand, explain, or change the Utilities project architecture, 
 
 # Utilities project architecture
 
+Before implementation or review, also discover applicable files under this repository's `.github/copilot-instructions.md`, `.github/instructions/`, `.github/skills/`, `.github/agents/` and `.github/prompts/`. Use matching project guidance; this architecture skill is additive to, not a replacement for, other repository-local guidance.
+
 Paths below are relative to the repository root. Read the current code before relying on this map.
 
 - `utilities/src/main.ts` initializes the Tauri runtime, shared database, global profile, and hash routing; `home.ts` renders the utility launcher.
